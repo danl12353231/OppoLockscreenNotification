@@ -1,0 +1,34 @@
+name: Recover v10 Android source
+on:
+  push:
+    branches: [recover-android-source]
+    paths: ['.github/workflows/recover-source.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Recover Java and manifest from owner-provided APK
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 -o "$RUNNER_TEMP/jadx.zip" https://github.com/skylot/jadx/releases/download/v1.5.2/jadx-1.5.2.zip
+          unzip -q "$RUNNER_TEMP/jadx.zip" -d "$RUNNER_TEMP/jadx"
+          "$RUNNER_TEMP/jadx/bin/jadx" --show-bad-code --no-inline-methods --no-inline-anonymous --no-move-inner-classes --respect-bytecode-access-modifiers --no-replace-consts -d "$RUNNER_TEMP/recovered" downloads/lockscreennotificationfix-v10.apk || true
+          test -f "$RUNNER_TEMP/recovered/sources/app/lockscreennotificationfix/RestoreWorker.java"
+          mkdir -p app/src/main/java
+          cp -r "$RUNNER_TEMP/recovered/sources/app" app/src/main/java/
+          cp -r "$RUNNER_TEMP/recovered/sources/moe" app/src/main/java/
+          cp "$RUNNER_TEMP/recovered/resources/AndroidManifest.xml" app/src/main/AndroidManifest.xml
+          find app/src/main -type f
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add app/src/main
+          git commit -m "Recover original Java structure from v10 APK for review"
+          git push origin HEAD:recover-android-source
