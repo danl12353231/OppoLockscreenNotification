@@ -1,0 +1,31 @@
+name: Build Android source
+on:
+  push:
+    branches: [main, recover-android-source]
+    paths: ['app/**', 'scripts/**', '.github/workflows/source-build.yml']
+  pull_request:
+    branches: [main]
+    paths: ['app/**', 'scripts/**', '.github/workflows/source-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Compile source and package APK
+        run: bash scripts/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OppoLockscreenNotification-unsigned
+          path: build/android/OppoLockscreenNotification-unsigned.apk
+          if-no-files-found: error

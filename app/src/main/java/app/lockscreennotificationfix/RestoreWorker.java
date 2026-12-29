@@ -2,27 +2,21 @@ package app.lockscreennotificationfix;
 
 import android.app.ActivityManager;
 import android.app.INotificationManager;
-import android.app.INotificationManager$Stub;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ParceledListSlice;
-import android.os.Build$VERSION;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Parcel;
 import android.os.PowerManager;
-import android.os.PowerManager$WakeLock;
 import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.service.notification.INotificationListener;
-import android.service.notification.INotificationListener$Stub;
 import android.service.notification.NotificationListenerService;
-import android.service.notification.NotificationListenerService$Ranking;
-import android.service.notification.NotificationListenerService$RankingMap;
 import android.service.notification.StatusBarNotification;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -31,7 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.Executor;
 
-/* loaded from: classes.dex */
 public class RestoreWorker extends NotificationListenerService implements Runnable {
     public static FileChannel channel;
     public static RestoreWorker instance;
@@ -75,7 +68,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
     private String token;
     private int unlockGeneration;
     private int verificationRetry;
-    private PowerManager$WakeLock wakeLock;
+    private android.os.PowerManager.WakeLock wakeLock;
     private volatile String watchLabel;
     private ScreenWatch watcher;
     private Handler handler = new Handler(Looper.getMainLooper());
@@ -187,7 +180,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         return this.token;
     }
 
-    public void initialize(Context context) {
+    public void initialize(Context context) throws android.os.RemoteException {
         this.shellContext = context;
         this.token = "binder-transport";
         registerAsSystemService(context, new ComponentName("com.android.shell", "com.android.shell.LockScreenNotificationFix"), ActivityManager.getCurrentUser());
@@ -224,7 +217,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
     public StatusBarNotification[] lightSnoozed() {
         List list;
         try {
-            ParceledListSlice snoozedNotificationsFromListener = INotificationManager$Stub.asInterface(ServiceManager.getService("notification")).getSnoozedNotificationsFromListener(INotificationListener$Stub.asInterface(onBind(null)), 1);
+            ParceledListSlice snoozedNotificationsFromListener = android.app.INotificationManager.Stub.asInterface(ServiceManager.getService("notification")).getSnoozedNotificationsFromListener(android.service.notification.INotificationListener.Stub.asInterface(onBind(null)), 1);
             if (snoozedNotificationsFromListener != null && (list = snoozedNotificationsFromListener.getList()) != null) {
                 return (StatusBarNotification[]) list.toArray(new StatusBarNotification[0]);
             }
@@ -234,21 +227,22 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
     }
 
     public void lockEvent(String str) {
-        Handler handler;
-        if (this.autoEnabled != 0) {
-            if (!Util.callActive(this.shellContext) && Util.screenOff(this.shellContext)) {
-                if (!Util.confirmedLocked(this.shellContext)) {
-                    if (!"Deferred keyguard check".equals(str) && (handler = this.handler) != null) {
-                        handler.postDelayed(new BridgeTask(this, "Deferred keyguard check"), 250L);
-                    }
-                }
-            }
-            this.queuedLock = 0;
-            return;
-        }
         if (this.autoEnabled == 0) {
             this.status = "Screen off detected; automatic restoration is disabled.";
             reply();
+            return;
+        }
+        // Require both a non-interactive display and visible keyguard. Proximity
+        // events during calls and display changes on the home screen are not locks.
+        if (Util.callActive(this.shellContext) || !Util.screenOff(this.shellContext)) {
+            this.queuedLock = 0;
+            return;
+        }
+        if (!Util.confirmedLocked(this.shellContext)) {
+            if (!"Deferred keyguard check".equals(str) && this.handler != null) {
+                this.handler.postDelayed(new BridgeTask(this, "Deferred keyguard check"), 250L);
+            }
+            this.queuedLock = 0;
             return;
         }
         if (this.ready == 0) {
@@ -295,7 +289,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         return false;
     }
 
-    @Override // android.service.notification.NotificationListenerService
+    @Override
     public void onListenerConnected() {
         Util.lightCallbacks(this);
         this.ready = 1;
@@ -306,14 +300,14 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         resumeQueued();
     }
 
-    @Override // android.service.notification.NotificationListenerService
+    @Override
     public void onListenerDisconnected() {
         this.ready = 0;
         this.status = "System listener disconnected. Disconnect and reconnect Shizuku.";
         reply();
     }
 
-    @Override // android.service.notification.NotificationListenerService
+    @Override
     public void onNotificationPosted(StatusBarNotification statusBarNotification) {
         if (this.phase != 0) {
             String key = statusBarNotification.getKey();
@@ -329,14 +323,14 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         }
     }
 
-    @Override // android.service.notification.NotificationListenerService
-    public void onNotificationPosted(StatusBarNotification statusBarNotification, NotificationListenerService$RankingMap notificationListenerService$RankingMap) {
+    @Override
+    public void onNotificationPosted(StatusBarNotification statusBarNotification, android.service.notification.NotificationListenerService.RankingMap notificationListenerService$RankingMap) {
         HashSet hashSet;
         if (this.phase != 0 && notificationListenerService$RankingMap != null) {
             try {
                 String key = statusBarNotification.getKey();
                 if (this.earlyRequests.contains(key) || ((hashSet = this.ownedSummaryCandidates) != null && hashSet.contains(key))) {
-                    NotificationListenerService$Ranking notificationListenerService$Ranking = new NotificationListenerService$Ranking();
+                    android.service.notification.NotificationListenerService.Ranking notificationListenerService$Ranking = new android.service.notification.NotificationListenerService.Ranking();
                     if (notificationListenerService$RankingMap.getRanking(key, notificationListenerService$Ranking) && notificationListenerService$Ranking.getLastAudiblyAlertedMillis() >= this.batchStartMillis) {
                         this.audibleKeys.add(key);
                     }
@@ -347,8 +341,8 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         onNotificationPosted(statusBarNotification);
     }
 
-    @Override // android.service.notification.NotificationListenerService
-    public void onNotificationRemoved(StatusBarNotification statusBarNotification, NotificationListenerService$RankingMap notificationListenerService$RankingMap, int i) {
+    @Override
+    public void onNotificationRemoved(StatusBarNotification statusBarNotification, android.service.notification.NotificationListenerService.RankingMap notificationListenerService$RankingMap, int i) {
         if (this.phase == 1 && i == 18) {
             String key = statusBarNotification.getKey();
             HashSet hashSet = this.pending;
@@ -415,7 +409,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
     }
 
     public void release() {
-        PowerManager$WakeLock powerManager$WakeLock = this.wakeLock;
+        android.os.PowerManager.WakeLock powerManager$WakeLock = this.wakeLock;
         if (powerManager$WakeLock != null && powerManager$WakeLock.isHeld()) {
             powerManager$WakeLock.release();
         }
@@ -548,7 +542,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         }
     }
 
-    @Override // java.lang.Runnable
+    @Override
     public void run() {
         int i = this.phase;
         if (i == 2) {
@@ -560,8 +554,8 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
             try {
                 StatusBarNotification[] statusBarNotificationArrLightSnoozed = lightSnoozed();
                 if (statusBarNotificationArrLightSnoozed != null) {
-                    INotificationManager iNotificationManagerAsInterface = INotificationManager$Stub.asInterface(ServiceManager.getService("notification"));
-                    INotificationListener iNotificationListenerAsInterface = INotificationListener$Stub.asInterface(onBind(null));
+                    INotificationManager iNotificationManagerAsInterface = android.app.INotificationManager.Stub.asInterface(ServiceManager.getService("notification"));
+                    INotificationListener iNotificationListenerAsInterface = android.service.notification.INotificationListener.Stub.asInterface(onBind(null));
                     restoreSummaries(statusBarNotificationArrLightSnoozed, iNotificationManagerAsInterface, iNotificationListenerAsInterface);
                     HashSet hashSet = this.pending;
                     HashSet hashSet2 = this.earlyRequests;
@@ -620,7 +614,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
 
     public void startKeyguard() {
         if (this.keyguardWatch == null) {
-            if (Build$VERSION.SDK_INT >= 33) {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
                 try {
                     Context context = this.shellContext;
                     KeyguardManager keyguardManager = (KeyguardManager) context.getSystemService("keyguard");
@@ -698,7 +692,7 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
 
     public void takeWake() {
         try {
-            PowerManager$WakeLock powerManager$WakeLockNewWakeLock = ((PowerManager) this.shellContext.getSystemService("power")).newWakeLock(1, "LockScreenNotificationFix:Restore");
+            android.os.PowerManager.WakeLock powerManager$WakeLockNewWakeLock = ((PowerManager) this.shellContext.getSystemService("power")).newWakeLock(1, "LockScreenNotificationFix:Restore");
             this.wakeLock = powerManager$WakeLockNewWakeLock;
             powerManager$WakeLockNewWakeLock.acquire(10000L);
         } catch (Throwable th) {
@@ -791,3 +785,4 @@ public class RestoreWorker extends NotificationListenerService implements Runnab
         }
     }
 }
+

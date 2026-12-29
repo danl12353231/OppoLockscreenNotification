@@ -9,7 +9,6 @@ import android.service.notification.NotificationListenerService;
 import android.telecom.TelecomManager;
 import java.util.UUID;
 
-/* loaded from: classes.dex */
 public class Util {
     public static boolean callActive(Context context) {
         if (context == null) {
@@ -95,3 +94,4 @@ public class Util {
         return string2;
     }
 }
+

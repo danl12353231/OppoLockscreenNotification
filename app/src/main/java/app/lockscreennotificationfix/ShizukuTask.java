@@ -3,7 +3,6 @@ package app.lockscreennotificationfix;
 import android.content.Context;
 import android.os.IBinder;
 
-/* loaded from: classes.dex */
 public class ShizukuTask implements Runnable {
     private IBinder binder;
 
@@ -11,7 +10,7 @@ public class ShizukuTask implements Runnable {
         this.binder = iBinder;
     }
 
-    @Override // java.lang.Runnable
+    @Override
     public void run() {
         IBinder iBinder = this.binder;
         if (iBinder != null) {
@@ -24,3 +23,4 @@ public class ShizukuTask implements Runnable {
         }
     }
 }
+

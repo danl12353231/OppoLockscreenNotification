@@ -4,13 +4,12 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
 
-/* loaded from: classes.dex */
 public class ShizukuConnectionCallback extends Binder {
     public ShizukuConnectionCallback() {
         attachInterface(null, "moe.shizuku.server.IShizukuServiceConnection");
     }
 
-    @Override // android.os.Binder
+    @Override
     public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) {
         if (i == 1598968902) {
             parcel2.writeString("moe.shizuku.server.IShizukuServiceConnection");
@@ -43,3 +42,4 @@ public class ShizukuConnectionCallback extends Binder {
         return true;
     }
 }
+

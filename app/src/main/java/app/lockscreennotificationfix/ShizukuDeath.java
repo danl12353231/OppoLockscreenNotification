@@ -1,17 +1,15 @@
 package app.lockscreennotificationfix;
 
 import android.os.IBinder;
-import android.os.IBinder$DeathRecipient;
 
-/* loaded from: classes.dex */
-public class ShizukuDeath implements IBinder$DeathRecipient {
+public class ShizukuDeath implements android.os.IBinder.DeathRecipient {
     private IBinder watched;
 
     public ShizukuDeath(IBinder iBinder) {
         this.watched = iBinder;
     }
 
-    @Override // android.os.IBinder$DeathRecipient
+    @Override
     public void binderDied() {
         if (this.watched == ShizukuClient.server) {
             ShizukuClient.server = null;
@@ -24,3 +22,4 @@ public class ShizukuDeath implements IBinder$DeathRecipient {
         }
     }
 }
+

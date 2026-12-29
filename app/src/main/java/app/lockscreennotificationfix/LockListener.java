@@ -6,10 +6,8 @@ import android.content.IntentFilter;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.os.PowerManager$WakeLock;
 import android.service.notification.NotificationListenerService;
 
-/* loaded from: classes.dex */
 public class LockListener extends NotificationListenerService implements Runnable {
     public static volatile String bridgeStatus;
     public static int connected;
@@ -20,7 +18,7 @@ public class LockListener extends NotificationListenerService implements Runnabl
     private int attempts;
     private Handler handler = new Handler(Looper.getMainLooper());
     private BroadcastReceiver receiver;
-    private PowerManager$WakeLock wakeLock;
+    private android.os.PowerManager.WakeLock wakeLock;
 
     public void cleanup() {
         this.handler.removeCallbacks(this);
@@ -45,7 +43,7 @@ public class LockListener extends NotificationListenerService implements Runnabl
             if ("android.intent.action.SCREEN_OFF".equals(action)) {
                 screenEvent = "App detected screen off.";
                 release();
-                PowerManager$WakeLock powerManager$WakeLockNewWakeLock = ((PowerManager) getSystemService("power")).newWakeLock(1, "LockScreenNotificationFix:ScreenOff");
+                android.os.PowerManager.WakeLock powerManager$WakeLockNewWakeLock = ((PowerManager) getSystemService("power")).newWakeLock(1, "LockScreenNotificationFix:ScreenOff");
                 this.wakeLock = powerManager$WakeLockNewWakeLock;
                 powerManager$WakeLockNewWakeLock.acquire(5000L);
                 run();
@@ -59,13 +57,13 @@ public class LockListener extends NotificationListenerService implements Runnabl
         }
     }
 
-    @Override // android.service.notification.NotificationListenerService, android.app.Service
+    @Override
     public void onDestroy() {
         cleanup();
         super.onDestroy();
     }
 
-    @Override // android.service.notification.NotificationListenerService
+    @Override
     public void onListenerConnected() {
         super.onListenerConnected();
         Util.lightCallbacks(this);
@@ -85,21 +83,21 @@ public class LockListener extends NotificationListenerService implements Runnabl
         Util.request(this, "ping");
     }
 
-    @Override // android.service.notification.NotificationListenerService
+    @Override
     public void onListenerDisconnected() {
         cleanup();
         super.onListenerDisconnected();
     }
 
     public void release() {
-        PowerManager$WakeLock powerManager$WakeLock = this.wakeLock;
+        android.os.PowerManager.WakeLock powerManager$WakeLock = this.wakeLock;
         if (powerManager$WakeLock != null && powerManager$WakeLock.isHeld()) {
             powerManager$WakeLock.release();
         }
         this.wakeLock = null;
     }
 
-    @Override // java.lang.Runnable
+    @Override
     public void run() {
         if (Util.enabled(this)) {
             Util.request(this, "restore");
@@ -108,3 +106,4 @@ public class LockListener extends NotificationListenerService implements Runnabl
         release();
     }
 }
+

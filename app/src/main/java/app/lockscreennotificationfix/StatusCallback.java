@@ -3,13 +3,12 @@ package app.lockscreennotificationfix;
 import android.os.Binder;
 import android.os.Parcel;
 
-/* loaded from: classes.dex */
 public class StatusCallback extends Binder {
     public StatusCallback() {
         attachInterface(null, "app.lockscreennotificationfix.IStatusCallback");
     }
 
-    @Override // android.os.Binder
+    @Override
     public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) {
         String string;
         if (i == 1598968902) {
@@ -32,3 +31,4 @@ public class StatusCallback extends Binder {
         return true;
     }
 }
+

@@ -2,26 +2,24 @@ package app.lockscreennotificationfix;
 
 import android.app.ActivityThread;
 import android.content.Context;
-import android.content.pm.PackageManager$NameNotFoundException;
 import android.os.Binder;
 import android.os.Parcel;
 
-/* loaded from: classes.dex */
 public class NativeService extends Binder {
     private int clientUid;
     private RestoreWorker worker;
 
-    public NativeService() throws PackageManager$NameNotFoundException {
+    public NativeService() throws android.content.pm.PackageManager.NameNotFoundException, android.os.RemoteException {
         attachInterface(null, "app.lockscreennotificationfix.IRestoreService");
         initialize(null);
     }
 
-    public NativeService(Context context) throws PackageManager$NameNotFoundException {
+    public NativeService(Context context) throws android.content.pm.PackageManager.NameNotFoundException, android.os.RemoteException {
         attachInterface(null, "app.lockscreennotificationfix.IRestoreService");
         initialize(context);
     }
 
-    public void initialize(Context context) throws PackageManager$NameNotFoundException {
+    public void initialize(Context context) throws android.content.pm.PackageManager.NameNotFoundException, android.os.RemoteException {
         this.clientUid = -1;
         if (context == null) {
             ActivityThread activityThreadCurrentActivityThread = ActivityThread.currentActivityThread();
@@ -37,7 +35,7 @@ public class NativeService extends Binder {
         restoreWorker.initialize(contextCreatePackageContext);
     }
 
-    @Override // android.os.Binder
+    @Override
     public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) {
         if (i == 1598968902) {
             parcel2.writeString("app.lockscreennotificationfix.IRestoreService");
@@ -89,3 +87,4 @@ public class NativeService extends Binder {
         return true;
     }
 }
+

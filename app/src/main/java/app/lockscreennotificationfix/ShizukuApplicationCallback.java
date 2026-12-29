@@ -3,13 +3,12 @@ package app.lockscreennotificationfix;
 import android.os.Binder;
 import android.os.Parcel;
 
-/* loaded from: classes.dex */
 public class ShizukuApplicationCallback extends Binder {
     public ShizukuApplicationCallback() {
         attachInterface(null, "moe.shizuku.server.IShizukuApplication");
     }
 
-    @Override // android.os.Binder
+    @Override
     public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) {
         if (i == 1598968902) {
             parcel2.writeString("moe.shizuku.server.IShizukuApplication");
@@ -42,3 +41,4 @@ public class ShizukuApplicationCallback extends Binder {
         return true;
     }
 }
+

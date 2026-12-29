@@ -1,6 +1,5 @@
 package app.lockscreennotificationfix;
 
-/* loaded from: classes.dex */
 public class RecoveryDeadline implements Runnable {
     private RestoreWorker worker;
 
@@ -8,8 +7,9 @@ public class RecoveryDeadline implements Runnable {
         this.worker = restoreWorker;
     }
 
-    @Override // java.lang.Runnable
+    @Override
     public void run() {
         this.worker.recoveryDeadline();
     }
 }
+

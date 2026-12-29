@@ -2,7 +2,6 @@ package app.lockscreennotificationfix;
 
 import android.content.Intent;
 
-/* loaded from: classes.dex */
 public class BridgeTask implements Runnable {
     private String operation;
     private RestoreWorker worker;
@@ -12,7 +11,7 @@ public class BridgeTask implements Runnable {
         this.operation = str;
     }
 
-    @Override // java.lang.Runnable
+    @Override
     public void run() {
         if ("Deferred keyguard check".equals(this.operation)) {
             this.worker.lockEvent("Deferred keyguard check");
@@ -26,3 +25,4 @@ public class BridgeTask implements Runnable {
         restoreWorker.request(intent);
     }
 }
+

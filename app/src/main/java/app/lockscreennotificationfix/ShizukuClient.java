@@ -12,7 +12,6 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.widget.Toast;
 
-/* loaded from: classes.dex */
 public class ShizukuClient {
     public static volatile int attached;
     public static ShizukuApplicationCallback callback;
@@ -52,13 +51,6 @@ public class ShizukuClient {
         MainActivity.notifyUi();
     }
 
-    /* JADX WARN: Code restructure failed: missing block: B:11:0x0070, code lost:
-    
-        if (r0 != null) goto L12;
-     */
-    /*
-        Code decompiled incorrectly, please refer to instructions dump.
-    */
     public static void attach(IBinder iBinder) {
         if (server == iBinder && attached != 0) {
             return;
@@ -88,8 +80,10 @@ public class ShizukuClient {
                 parcel2.writeString("app.lockscreennotificationfix");
                 parcelTransact = transact(iBinder, 14, parcel2);
             }
-            parcelTransact.recycle();
-            return;
+            if (parcelTransact != null) {
+                parcelTransact.recycle();
+                return;
+            }
         } catch (Throwable th) {
         }
         LockListener.bridgeStatus = "Shizuku update needed";
@@ -216,32 +210,30 @@ public class ShizukuClient {
         return parcelObtain;
     }
 
-    /* JADX WARN: Type inference failed for: r1v2, types: [boolean, int] */
     public static boolean permitted() {
         Parcel parcelTransact;
         IBinder iBinder = server;
         if (iBinder == null || (parcelTransact = transact(iBinder, 16, parcel("moe.shizuku.server.IShizukuService"))) == null) {
             return false;
         }
-        ?? r1 = parcelTransact.readInt();
+        boolean result = parcelTransact.readInt() != 0;
         parcelTransact.recycle();
-        return r1;
+        return result;
     }
 
     public static void queueLock() {
         queuedAt = SystemClock.elapsedRealtime();
     }
 
-    /* JADX WARN: Type inference failed for: r1v2, types: [boolean, int] */
     public static boolean rationale() {
         Parcel parcelTransact;
         IBinder iBinder = server;
         if (iBinder == null || (parcelTransact = transact(iBinder, 17, parcel("moe.shizuku.server.IShizukuService"))) == null) {
             return false;
         }
-        ?? r1 = parcelTransact.readInt();
+        boolean result = parcelTransact.readInt() != 0;
         parcelTransact.recycle();
-        return r1;
+        return result;
     }
 
     public static Bundle readBundle(Parcel parcel) {
@@ -301,16 +293,15 @@ public class ShizukuClient {
         }
         if ("restore".equals(str)) {
             i = 2;
-        } else {
-            if (!"screen_on".equals(str)) {
-                if ("unlocked".equals(str)) {
-                    clearQueued();
-                    i = 6;
-                }
-                ensure(context2, false);
-            }
+        } else if ("screen_on".equals(str)) {
             clearQueued();
             i = 5;
+        } else if ("unlocked".equals(str)) {
+            clearQueued();
+            i = 6;
+        } else {
+            ensure(context2, false);
+            return;
         }
         if (wanted(context2)) {
             if (!permitted()) {
@@ -384,3 +375,4 @@ public class ShizukuClient {
         bundle.writeToParcel(parcel, 0);
     }
 }
+

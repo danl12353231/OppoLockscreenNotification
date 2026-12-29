@@ -1,8 +1,6 @@
 package app.lockscreennotificationfix;
 
 import android.app.Activity;
-import android.app.AlertDialog$Builder;
-import android.content.DialogInterface$OnClickListener;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -13,17 +11,14 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.TypedValue;
 import android.view.View;
-import android.view.View$OnClickListener;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.LinearLayout$LayoutParams;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/* loaded from: classes.dex */
-public class MainActivity extends Activity implements View$OnClickListener, Runnable {
+public class MainActivity extends Activity implements android.view.View.OnClickListener, Runnable {
     public static volatile MainActivity visible;
     private Button accessButton;
     private Button batteryButton;
@@ -73,7 +68,7 @@ public class MainActivity extends Activity implements View$OnClickListener, Runn
         gradientDrawable.setCornerRadius(dp(12));
         button.setBackground(gradientDrawable);
         button.setMinimumHeight(dp(48));
-        LinearLayout$LayoutParams linearLayout$LayoutParams = new LinearLayout$LayoutParams(-1, -2);
+        android.widget.LinearLayout.LayoutParams linearLayout$LayoutParams = new android.widget.LinearLayout.LayoutParams(-1, -2);
         linearLayout$LayoutParams.setMargins(0, dp(5), 0, 0);
         linearLayout.addView(button, linearLayout$LayoutParams);
         return button;
@@ -102,17 +97,17 @@ public class MainActivity extends Activity implements View$OnClickListener, Runn
         gradientDrawable.setColor(i);
         gradientDrawable.setCornerRadius(dp(20));
         linearLayout2.setBackground(gradientDrawable);
-        LinearLayout$LayoutParams linearLayout$LayoutParams = new LinearLayout$LayoutParams(-1, -2);
+        android.widget.LinearLayout.LayoutParams linearLayout$LayoutParams = new android.widget.LinearLayout.LayoutParams(-1, -2);
         linearLayout$LayoutParams.setMargins(0, 0, 0, dp(10));
         linearLayout.addView(linearLayout2, linearLayout$LayoutParams);
         return linearLayout2;
     }
 
     public void dialog(String str, String str2) {
-        AlertDialog$Builder alertDialog$Builder = new AlertDialog$Builder(this);
+        android.app.AlertDialog.Builder alertDialog$Builder = new android.app.AlertDialog.Builder(this);
         alertDialog$Builder.setTitle(str);
         alertDialog$Builder.setMessage(str2);
-        alertDialog$Builder.setPositiveButton("Close", (DialogInterface$OnClickListener) null);
+        alertDialog$Builder.setPositiveButton("Close", (android.content.DialogInterface.OnClickListener) null);
         alertDialog$Builder.show();
     }
 
@@ -120,7 +115,7 @@ public class MainActivity extends Activity implements View$OnClickListener, Runn
         return (int) TypedValue.applyDimension(1, i, getResources().getDisplayMetrics());
     }
 
-    @Override // android.view.View$OnClickListener
+    @Override
     public void onClick(View view) {
         boolean z;
         Intent intent;
@@ -190,7 +185,7 @@ public class MainActivity extends Activity implements View$OnClickListener, Runn
         }
     }
 
-    @Override // android.app.Activity
+    @Override
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         LinearLayout linearLayout = new LinearLayout(this);
@@ -231,13 +226,13 @@ public class MainActivity extends Activity implements View$OnClickListener, Runn
         refresh();
     }
 
-    @Override // android.app.Activity
+    @Override
     public void onPause() {
         super.onPause();
         visible = null;
     }
 
-    @Override // android.app.Activity
+    @Override
     public void onResume() {
         super.onResume();
         visible = this;
@@ -286,8 +281,9 @@ public class MainActivity extends Activity implements View$OnClickListener, Runn
         this.batteryButton.setVisibility(i3);
     }
 
-    @Override // java.lang.Runnable
+    @Override
     public void run() {
         refresh();
     }
 }
+
