@@ -10,7 +10,7 @@ public class ShizukuConnectionCallback extends Binder {
     }
 
     @Override
-    public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) {
+    public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) throws android.os.RemoteException {
         if (i == 1598968902) {
             parcel2.writeString("moe.shizuku.server.IShizukuServiceConnection");
             return true;

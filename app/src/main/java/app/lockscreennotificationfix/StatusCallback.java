@@ -9,7 +9,7 @@ public class StatusCallback extends Binder {
     }
 
     @Override
-    public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) {
+    public boolean onTransact(int i, Parcel parcel, Parcel parcel2, int i2) throws android.os.RemoteException {
         String string;
         if (i == 1598968902) {
             parcel2.writeString("app.lockscreennotificationfix.IStatusCallback");
