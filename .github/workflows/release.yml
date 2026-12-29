@@ -1,0 +1,109 @@
+name: Verify and release APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'release.json'
+      - 'downloads/**'
+      - 'base/**'
+      - 'tools/**'
+      - 'releases/**'
+      - '.github/workflows/release.yml'
+      - 'requirements.txt'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'release.json'
+      - 'downloads/**'
+      - 'base/**'
+      - 'tools/**'
+      - 'releases/**'
+      - '.github/workflows/release.yml'
+      - 'requirements.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      apk: ${{ steps.check.outputs.apk }}
+      asset: ${{ steps.check.outputs.asset }}
+      notes: ${{ steps.check.outputs.notes }}
+      sha256: ${{ steps.check.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Rebuild unsigned APK
+        run: python tools/patch.py base/lockscreennotificationfix-v8.apk "$RUNNER_TEMP/unsigned.apk"
+      - name: Check release version, signing certificate and reproducibility
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--expected-tag "$GITHUB_REF_NAME")
+          fi
+          python tools/check_release.py --unsigned "$RUNNER_TEMP/unsigned.apk" --output "$GITHUB_OUTPUT" "${args[@]}"
+      - name: Run regression tests
+        env:
+          APK: ${{ steps.check.outputs.apk }}
+        run: python tools/test_patch.py base/lockscreennotificationfix-v8.apk "$APK"
+
+  publish:
+    needs: verify
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ needs.verify.outputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish verified APK and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          APK: ${{ needs.verify.outputs.apk }}
+          ASSET: ${{ needs.verify.outputs.asset }}
+          NOTES: ${{ needs.verify.outputs.notes }}
+          SHA256: ${{ needs.verify.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$(sha256sum "$APK" | cut -d ' ' -f 1)" == "$SHA256" ]]
+          printf '%s  %s\n' "$SHA256" "$ASSET" > "$RUNNER_TEMP/$ASSET.sha256"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Never overwrite an existing release asset. A rerun is safe.
+            existing="$(mktemp -d)"
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ASSET" --dir "$existing"
+            cmp "$APK" "$existing/$ASSET"
+            echo "Release $TAG already contains the identical APK."
+            exit 0
+          fi
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            args+=(--verify-tag)
+          fi
+          gh release create "$TAG" "$APK" "$RUNNER_TEMP/$ASSET.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "OppoLockscreenNotification $TAG" --notes-file "$NOTES" --latest "${args[@]}"

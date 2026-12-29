@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pem
+*.key
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.crt
+unsigned.apk
+/lockscreennotificationfix-*.apk
+*private-rebuild*
