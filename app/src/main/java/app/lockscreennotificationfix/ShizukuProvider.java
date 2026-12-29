@@ -1,0 +1,61 @@
+package app.lockscreennotificationfix;
+
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Binder;
+import android.os.Bundle;
+import android.os.IBinder;
+import android.os.Parcelable;
+import moe.shizuku.api.BinderContainer;
+
+public class ShizukuProvider extends ContentProvider {
+    @Override
+    public Bundle call(String str, String str2, Bundle bundle) {
+        IBinder iBinder;
+        int callingUid = Binder.getCallingUid();
+        if ((callingUid != 2000 && callingUid != 0) || !"sendBinder".equals(str) || bundle == null) {
+            return null;
+        }
+        bundle.setClassLoader(getContext().getClassLoader());
+        Parcelable parcelable = bundle.getParcelable("moe.shizuku.privileged.api.intent.extra.BINDER");
+        if (parcelable == null || (iBinder = ((BinderContainer) parcelable).binder) == null) {
+            return null;
+        }
+        ShizukuClient.schedule(iBinder);
+        return new Bundle();
+    }
+
+    @Override
+    public int delete(Uri uri, String str, String[] strArr) {
+        return 0;
+    }
+
+    @Override
+    public String getType(Uri uri) {
+        return null;
+    }
+
+    @Override
+    public Uri insert(Uri uri, ContentValues contentValues) {
+        return null;
+    }
+
+    @Override
+    public boolean onCreate() {
+        ShizukuClient.init(getContext());
+        return true;
+    }
+
+    @Override
+    public Cursor query(Uri uri, String[] strArr, String str, String[] strArr2, String str2) {
+        return null;
+    }
+
+    @Override
+    public int update(Uri uri, ContentValues contentValues, String str, String[] strArr) {
+        return 0;
+    }
+}
+

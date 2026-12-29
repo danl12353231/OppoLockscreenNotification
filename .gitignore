@@ -10,3 +10,10 @@ __pycache__/
 unsigned.apk
 /lockscreennotificationfix-*.apk
 *private-rebuild*
+
+/build/
+/.cache/
+/local.properties
+/.idea/
+/.gradle/
+/dev.apk

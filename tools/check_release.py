@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import struct
 import zipfile
 from pathlib import Path
@@ -43,9 +44,12 @@ def main():
     parser.add_argument("--unsigned", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--expected-tag")
+    parser.add_argument("--aapt2", help="Path to aapt2 (required for source releases)")
     opt = parser.parse_args()
     meta = json.loads(Path("release.json").read_text())
     tag, apk, notes = meta["tag"], Path(meta["apk"]), Path(meta["notes"])
+    method = meta.get("build_method", "legacy_patch")
+    assert method in {"legacy_patch", "source"}
     assert re.fullmatch(r"v[0-9]+(?:\.[0-9]+){0,2}", tag)
     assert re.fullmatch(r"downloads/lockscreennotificationfix-v[0-9]+(?:\.[0-9]+){0,2}\.apk", apk.as_posix())
     assert notes.as_posix() == f"releases/{tag}.md" and notes.is_file()
@@ -54,13 +58,27 @@ def main():
     assert verify(apk.read_bytes()) == SIGNER, "Unexpected release signing certificate"
     with zipfile.ZipFile(apk) as signed, zipfile.ZipFile(opt.unsigned) as unsigned:
         assert signed.testzip() is None and unsigned.testzip() is None
-        assert set(signed.namelist()) == set(unsigned.namelist()) == {"AndroidManifest.xml", "classes.dex"}
+        entries = set(unsigned.namelist())
+        assert len(entries) == len(unsigned.namelist()) == len(signed.namelist())
+        assert set(signed.namelist()) == entries
+        assert {"AndroidManifest.xml", "classes.dex"} <= entries
+        if method == "legacy_patch":
+            assert entries == {"AndroidManifest.xml", "classes.dex"}
         for name in unsigned.namelist():
             assert signed.read(name) == unsigned.read(name), f"Non-reproducible payload: {name}"
-        fields = manifest_fields(signed.read("AndroidManifest.xml"))
-        assert fields["package"] == PACKAGE
-        assert fields["versionCode"] == meta["version_code"]
-        assert fields["versionName"] == meta["version_name"]
+        if method == "legacy_patch":
+            fields = manifest_fields(signed.read("AndroidManifest.xml"))
+            assert fields["package"] == PACKAGE
+            assert fields["versionCode"] == meta["version_code"]
+            assert fields["versionName"] == meta["version_name"]
+        else:
+            assert opt.aapt2, "Source releases require aapt2"
+            badging = subprocess.check_output([opt.aapt2, "dump", "badging", str(apk)], text=True)
+            package = next(line for line in badging.splitlines() if line.startswith("package: "))
+            fields = dict(re.findall(r"(\w+)='([^']*)'", package))
+            assert fields["name"] == PACKAGE
+            assert int(fields["versionCode"]) == meta["version_code"]
+            assert fields["versionName"] == meta["version_name"]
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     print(f"Verified {tag}: {apk.name} SHA-256 {digest}")
     if opt.output:
